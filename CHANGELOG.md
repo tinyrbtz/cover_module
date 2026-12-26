@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 0.1.1
 
 - Modules matching `ignore_modules` are no longer instrumented. They were already
   left out of the report, so totals are unchanged and `mix test --cover` starts sooner.
