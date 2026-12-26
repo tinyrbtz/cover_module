@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- Modules matching `ignore_modules` are no longer instrumented. They were already
+  left out of the report, so totals are unchanged and `mix test --cover` starts sooner.
+
 ## 0.1.0
 
 Initial release. A drop-in fork of Elixir's `Mix.Tasks.Test.Coverage` with

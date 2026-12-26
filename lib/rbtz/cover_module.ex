@@ -36,7 +36,7 @@ defmodule Rbtz.CoverModule do
       :cover.local_only()
     end
 
-    cover_compile([compile_path])
+    cover_compile([compile_path], opts[:ignore_modules] || [])
 
     if name = opts[:export] do
       fn ->
@@ -115,12 +115,12 @@ defmodule Rbtz.CoverModule do
     end
   end
 
-  defp cover_compile(compile_paths) do
+  defp cover_compile(compile_paths, ignore) do
     _ = :cover.stop()
     {:ok, _pid} = :cover.start()
 
     for compile_path <- compile_paths do
-      case compile_path |> beams() |> :cover.compile_beam() do
+      case compile_path |> beams(ignore) |> :cover.compile_beam() do
         results when is_list(results) ->
           :ok
 
@@ -136,7 +136,7 @@ defmodule Rbtz.CoverModule do
   # Pick beams from the compile_path but if by any chance it is a protocol,
   # gets its path from the code server (which will most likely point to
   # the consolidation directory as long as it is enabled).
-  defp beams(dir) do
+  defp beams(dir, ignore) do
     consolidation_dir = Mix.Project.consolidation_path()
 
     consolidated =
@@ -145,8 +145,10 @@ defmodule Rbtz.CoverModule do
         _ -> []
       end
 
-    # spell-checker:disable-next-line
-    for file <- File.ls!(dir), Path.extname(file) == ".beam" do
+    for file <- File.ls!(dir),
+        # spell-checker:disable-next-line
+        Path.extname(file) == ".beam",
+        not (file |> Path.rootname() |> String.to_atom() |> ignored?(ignore)) do
       with true <- file in consolidated,
            [_ | _] = path <- file |> Path.rootname() |> String.to_atom() |> :code.which() do
         path
