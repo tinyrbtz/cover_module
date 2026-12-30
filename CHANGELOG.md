@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- HTML pages are only written for modules with uncovered lines. A covered module's page
+  from an earlier run is deleted.
+- The summary and the start of `mix test --cover` are faster in large projects.
+
 ## 0.1.1
 
 - Modules matching `ignore_modules` are no longer instrumented. They were already

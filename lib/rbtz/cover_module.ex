@@ -57,11 +57,15 @@ defmodule Rbtz.CoverModule do
     ignore = opts[:ignore_modules] || []
     modules = Enum.reject(:cover.modules(), &ignored?(&1, ignore))
 
+    {module_results, _totals} = results = ok |> summary_results(modules)
+
     if summary_opts = Keyword.get(opts, :summary, true) do
-      summary(ok, modules, summary_opts)
+      results |> summary(summary_opts)
     end
 
-    html(modules, opts)
+    uncovered = for {_coverage, module} <- module_results, do: module
+
+    html(uncovered, modules -- uncovered, opts)
   end
 
   @doc false
@@ -120,7 +124,7 @@ defmodule Rbtz.CoverModule do
     {:ok, _pid} = :cover.start()
 
     for compile_path <- compile_paths do
-      case compile_path |> beams(ignore) |> :cover.compile_beam() do
+      case compile_path |> beams(ignore) |> spread_large_beams() |> :cover.compile_beam() do
         results when is_list(results) ->
           :ok
 
@@ -131,6 +135,20 @@ defmodule Rbtz.CoverModule do
           )
       end
     end
+  end
+
+  # :cover cuts the list into twice as many equal runs as there are schedulers and compiles each
+  # run in its own process. In file order, one run can get several of the largest modules and
+  # leave the other processes waiting for it.
+  defp spread_large_beams(beams) do
+    runs = System.schedulers_online() * 2
+
+    beams
+    |> Enum.sort_by(&File.stat!(&1).size, :desc)
+    |> Enum.with_index()
+    |> Enum.group_by(fn {_beam, index} -> rem(index, runs) end, fn {beam, _index} -> beam end)
+    |> Enum.sort()
+    |> Enum.flat_map(fn {_run, beams} -> beams end)
   end
 
   # Pick beams from the compile_path but if by any chance it is a protocol,
@@ -178,9 +196,13 @@ defmodule Rbtz.CoverModule do
   defp ignored_any?(mod, %Regex{} = re), do: Regex.match?(re, inspect(mod))
   defp ignored_any?(mod, other), do: mod == other
 
-  defp html(modules, opts) do
+  defp html(modules, covered_modules, opts) do
     output = Keyword.get(opts, :output, "cover")
     File.mkdir_p!(output)
+
+    # An earlier run's page would still show lines that are covered by now
+    for module <- covered_modules, do: output |> Path.join("#{module}.html") |> File.rm()
+
     cover_server = Process.whereis(:cover_server)
 
     # The default :cover HTML generation prints extra noise for Mimic-restored
@@ -204,8 +226,7 @@ defmodule Rbtz.CoverModule do
     Mix.shell().info("Generated HTML coverage results in #{inspect(output)} directory")
   end
 
-  defp summary(results, keep, summary_opts) do
-    {module_results, totals} = results |> summary_results(keep)
+  defp summary({module_results, totals}, summary_opts) do
     module_results = Enum.sort(module_results, :desc)
     print_summary(module_results, totals, summary_opts)
 
@@ -226,8 +247,9 @@ defmodule Rbtz.CoverModule do
     # We may also have multiple entries on the same line.
     # Each line is only considered once.
     #
-    # We use ETS for performance, to avoid working with nested maps.
-    table = :ets.new(__MODULE__, [:set, :private])
+    # We use ETS for performance, to avoid working with nested maps. The table is ordered
+    # so that counting one module's lines doesn't search every other module's.
+    table = :ets.new(__MODULE__, [:ordered_set, :private])
 
     try do
       for {{module, line}, cov} <- results, module in keep_set, line != 0 do

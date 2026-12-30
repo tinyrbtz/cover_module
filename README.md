@@ -13,6 +13,14 @@ A Mix test coverage tool used by [Tiny Robots](https://github.com/tinyrbtz).
 
 Only modules below 100% appear in the per-module breakdown — the total line still reflects the full project. Keeps the summary focused on what needs attention as coverage grows.
 
+## HTML pages only where lines are missing
+
+Modules at 100% get no page, and a page left over from an earlier run is deleted, so every file in `cover/` has something to look at.
+
+## Faster start and report
+
+Large modules are spread across `:cover`'s compile processes instead of landing together in one, and the summary no longer searches every module's lines for each module. In an app with 1,300 modules the summary went from 1.4s to 0.01s.
+
 ## Quieter HTML generation
 
 When used with [Mimic](https://hex.pm/packages/mimic) (or anything else that restores modules between tests), `:cover`'s HTML phase floods stdout with `Redefining module ...` / `Restoring module ...` notices. `Rbtz.CoverModule` redirects the `:cover_server` group leader during HTML generation only, suppressing that noise while leaving the summary table, threshold result, and regular test output untouched.
