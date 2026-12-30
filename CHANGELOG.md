@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 0.1.2
 
 - HTML pages are only written for modules with uncovered lines. A covered module's page
   from an earlier run is deleted.

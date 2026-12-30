@@ -3,7 +3,7 @@ defmodule Rbtz.CoverModule.MixProject do
 
   @name "rbtz_cover_module"
   @description "Custom Mix test coverage tool used in Tiny Robots projects. A drop-in fork of Elixir's Mix.Tasks.Test.Coverage with quieter HTML output."
-  @version "0.1.1"
+  @version "0.1.2"
   @source_url "https://github.com/tinyrbtz/cover_module"
 
   def project do
